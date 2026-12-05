@@ -1,0 +1,22 @@
+{
+  "name": "homelab-app-orbis",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && cp node_modules/phaser/LICENSE.md dist/PHASER-LICENSE.txt",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "package": "npm run build && rm -f webos-app.zip && zip -q -r webos-app.zip manifest.json dist/"
+  },
+  "dependencies": {
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "5.7.3",
+    "vite": "6.4.4"
+  }
+}

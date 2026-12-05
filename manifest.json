@@ -1,0 +1,6 @@
+{
+  "manifestVersion": 1,
+  "id": "orbis",
+  "name": "Орбис",
+  "entry": "dist/index.html"
+}
