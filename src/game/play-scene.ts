@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { AsciiPipeline } from "./ascii-pipeline";
 import {
   Chain,
   DIAMETER,
@@ -22,7 +23,6 @@ import {
 import { recordResult } from "./progress";
 import {
   FONT,
-  makeBackground,
   makeTrack,
   ORB_FRAMES,
   ORB_SCALE,
@@ -125,6 +125,7 @@ export class PlayScene extends Phaser.Scene {
   /** Per track: the opening rush is over. */
   private arrived: boolean[] = [];
 
+  private world!: Phaser.GameObjects.Layer;
   private barrel!: Phaser.GameObjects.Image;
   private ring!: Phaser.GameObjects.Image;
   private loaded!: [Phaser.GameObjects.Image, Phaser.GameObjects.Image];
@@ -184,6 +185,13 @@ export class PlayScene extends Phaser.Scene {
     this.buildBackdrop();
     this.buildCannon();
     this.buildEffects();
+    this.world = this.add.layer(this.children.getChildren().slice());
+    const renderer = this.game.renderer;
+    if (renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
+      renderer.pipelines.addPostPipeline("Ascii", AsciiPipeline);
+      this.world.setPostPipeline("Ascii");
+    }
+    this.aimLine = this.add.graphics().setDepth(5);
     this.buildHud();
     this.bindInput();
 
@@ -205,34 +213,7 @@ export class PlayScene extends Phaser.Scene {
 
   private buildBackdrop(): void {
     const level = this.level;
-    const sky = this.add
-      .image(WIDTH / 2, HEIGHT / 2, makeBackground(this, level))
-      .setScale(2.08);
-    this.tweens.add({
-      targets: sky,
-      x: WIDTH / 2 + 22,
-      y: HEIGHT / 2 - 14,
-      duration: 26000,
-      yoyo: true,
-      repeat: -1,
-      ease: "Sine.easeInOut",
-    });
-    for (let i = 0; i < 70; i++) {
-      const twinkle = this.add
-        .image(Math.random() * WIDTH, Math.random() * HEIGHT, "flare")
-        .setScale(0.1 + Math.random() * 0.28)
-        .setAlpha(0.15 + Math.random() * 0.5)
-        .setBlendMode(Phaser.BlendModes.ADD)
-        .setDepth(1);
-      this.tweens.add({
-        targets: twinkle,
-        alpha: 0.05,
-        duration: 900 + Math.random() * 2600,
-        delay: Math.random() * 2000,
-        yoyo: true,
-        repeat: -1,
-      });
-    }
+    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x080b16);
     this.add
       .image(0, 0, makeTrack(this, level, this.paths))
       .setOrigin(0)
@@ -254,7 +235,6 @@ export class PlayScene extends Phaser.Scene {
       .setAlpha(0)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(4);
-    this.aimLine = this.add.graphics().setDepth(5);
   }
 
   private buildCannon(): void {
@@ -442,7 +422,7 @@ export class PlayScene extends Phaser.Scene {
     const cos = Math.cos(this.aim);
     const sin = Math.sin(this.aim);
     const color = this.current;
-    this.shots.push({
+    const shot: Shot = {
       x: x + cos * MUZZLE,
       y: y + sin * MUZZLE,
       vx: cos * SHOT_SPEED,
@@ -455,7 +435,9 @@ export class PlayScene extends Phaser.Scene {
         .setRotation(this.aim)
         .setDepth(12),
       shade: this.add.image(x, y, "orb-shade").setScale(ORB_SCALE).setDepth(12),
-    });
+    };
+    this.world.add([shot.base, shot.shade]);
+    this.shots.push(shot);
     this.current = this.next;
     this.next = this.pickColor();
     this.reload = RELOAD;
@@ -643,6 +625,7 @@ export class PlayScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setScale(size * 0.5)
       .setDepth(20);
+    this.world.add(glow);
     this.tweens.add({
       targets: glow,
       scale: size * 1.3,
@@ -660,6 +643,7 @@ export class PlayScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD)
       .setScale(0.2)
       .setDepth(20);
+    this.world.add(ring);
     this.tweens.add({
       targets: ring,
       scale: size,
@@ -675,6 +659,7 @@ export class PlayScene extends Phaser.Scene {
       .graphics()
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(20);
+    this.world.add(line);
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const length = Math.hypot(dx, dy) || 1;
@@ -845,6 +830,7 @@ export class PlayScene extends Phaser.Scene {
             x: 0,
             y: 0,
           };
+          this.world.add([view.base, view.shade]);
           this.views.set(ball.id, view);
         }
         const p = pointAt(path, ball.d, scratch);
@@ -898,6 +884,7 @@ export class PlayScene extends Phaser.Scene {
       .image(view.x, view.y, `power-${power}`)
       .setScale(0.62)
       .setDepth(12);
+    this.world.add([view.halo, view.icon]);
     this.shockwave(view.x, view.y, 0xffffff, 0.9);
   }
 
@@ -943,9 +930,11 @@ export class PlayScene extends Phaser.Scene {
     const reach = this.sight(x, y, cos, sin);
     const tint = ORBS[this.current].tint;
     for (let d = MUZZLE + 44; d < reach; d += 30) {
+      const dotY = y + sin * d;
+      if (dotY < HUD + 4) continue;
       const fade = 1 - (d - MUZZLE) / 1500;
       this.aimLine.fillStyle(tint, Math.max(0.08, 0.5 * fade));
-      this.aimLine.fillCircle(x + cos * d, y + sin * d, 4);
+      this.aimLine.fillCircle(x + cos * d, dotY, 4);
     }
   }
 

@@ -459,7 +459,7 @@ export function makeBackground(scene: Phaser.Scene, level: Level): string {
   return key;
 }
 
-/** The glowing groove the orbs roll in, with the socket of the end hole. */
+/** A flat groove with edges wide enough to survive ASCII cell sampling. */
 export function makeTrack(
   scene: Phaser.Scene,
   level: Level,
@@ -481,42 +481,12 @@ export function makeTrack(
     };
     for (const path of paths) {
       trace(path);
-      ctx.shadowColor = rgba(accent, 0.9);
-      ctx.shadowBlur = 28;
-      ctx.strokeStyle = rgba(accent, 0.55);
-      ctx.lineWidth = DIAMETER + 14;
+      ctx.strokeStyle = rgba(accent, 0.34);
+      ctx.lineWidth = DIAMETER + 18;
       ctx.stroke();
-    }
-    ctx.shadowColor = "transparent";
-    ctx.shadowBlur = 0;
-    for (const path of paths) {
-      trace(path);
-      ctx.strokeStyle = "rgba(4,6,16,0.9)";
-      ctx.lineWidth = DIAMETER + 8;
+      ctx.strokeStyle = "#0c1120";
+      ctx.lineWidth = DIAMETER - 2;
       ctx.stroke();
-      ctx.strokeStyle = rgba(accent, 0.07);
-      ctx.lineWidth = DIAMETER - 14;
-      ctx.stroke();
-      ctx.setLineDash([2, 22]);
-      ctx.strokeStyle = rgba(accent, 0.3);
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    for (const path of paths) {
-      const last = path.xs.length - 1;
-      const x = path.xs[last];
-      const y = path.ys[last];
-      ctx.shadowColor = rgba(accent, 1);
-      ctx.shadowBlur = 36;
-      ctx.fillStyle = "#02030a";
-      ctx.strokeStyle = rgba(accent, 0.9);
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(x, y, 54, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.shadowBlur = 0;
     }
   });
   return key;
