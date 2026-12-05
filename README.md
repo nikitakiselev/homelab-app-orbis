@@ -16,4 +16,6 @@ npm test
 npm run dev
 ```
 
-`npm run package` собирает `webos-app.zip`. При публикации прикрепите его к стабильному GitHub Release с тегом `vMAJOR.MINOR.PATCH`. Архив содержит `manifest.json` и сборку `dist/`.
+`npm run package` собирает `webos-app.zip` с `manifest.json` и сборкой `dist/`.
+
+Для нового релиза обновите версию командой `npm version <версия> --no-git-tag-version` и включите изменения `package.json` и `package-lock.json` в коммит. После попадания коммита в `main` GitHub Actions прогонит тесты, соберёт архив и опубликует его в GitHub Releases под тегом `vMAJOR.MINOR.PATCH`. Уже опубликованные версии пропускаются.

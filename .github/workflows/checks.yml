@@ -18,3 +18,53 @@ jobs:
       - run: npm test
       - run: npm run package
       - run: unzip -t webos-app.zip
+      - name: Save WebOS package
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: webos-app
+          path: webos-app.zip
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: webos-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: webos-app
+      - name: Publish new WebOS version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          main_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$GITHUB_SHA" != "$main_sha" ]]; then
+            echo "A newer commit is on main. Skipping publication."
+            exit 0
+          fi
+
+          version="$(node -p 'require("./package.json").version')"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a stable version in package.json, got $version."
+            exit 1
+          fi
+          tag="v$version"
+          published="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq ".[] | select(.tag_name == \"$tag\" and .draft == false) | .tag_name")"
+          if [[ -n "$published" ]]; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+
+          gh release create "$tag" webos-app.zip --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Орбис $tag" --generate-notes --latest
